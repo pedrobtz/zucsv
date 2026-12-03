@@ -173,7 +173,7 @@ weekly in zucsv's Saturday slot: R-CMD-check at 20:04 UTC, coverage at
   interrupt paths carry a stack), `lto.yml`, `rchk.yml`
   (`fail-on-findings: true`) and `cran-special.yml` (full only).
 - `gctorture.yaml` runs the quick step under a 10-minute budget on pull
-  requests, and step 20 on the schedule and on dispatch. A failed scheduled
+  requests, and step 100 on the schedule and on dispatch. A failed scheduled
   run opens, or comments on, an issue labelled `gctorture`. Dispatch it on
   the branch before merging a change to `PROTECT`s or the CHARSXP cache, and
   set its `cron` to daily while a release changes `src/`.
