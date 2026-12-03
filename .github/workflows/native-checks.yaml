@@ -32,7 +32,7 @@ concurrency:
 # request skips the ASan containers, valgrind and cran-special; the schedule,
 # a dispatch and the `full-ci` label run them. lto and rchk take minutes
 # either way and run on every pull request. gctorture has its own caller,
-# gctorture.yaml, with step 20 on a schedule. Each job is skipped without a
+# gctorture.yaml, with step 100 on a schedule. Each job is skipped without a
 # runner under the CI labels (ci.md, Labels).
 jobs:
   # The guard on the vendored parser: a pull request that changes anything
