@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">zucsv</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,15 @@
       <small>Source: <a href="https://github.com/pedrobtz/zucsv/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="zucsv-development-version">zucsv (development version)<a class="anchor" aria-label="anchor" href="#zucsv-development-version"></a></h2>
+<div class="section level3">
+<h3 id="for-package-developers-development-version">For package developers<a class="anchor" aria-label="anchor" href="#for-package-developers-development-version"></a></h3>
+<ul><li><p>zucsv now has a C API for other packages (<a href="https://github.com/pedrobtz/zucsv/issues/23" class="external-link">#23</a>). A package with <code>LinkingTo: zucsv, zuarrow</code> links <code>libzucsv.a</code>, which zucsv installs in <code>lib/</code>, and reads a CSV file as an Arrow C stream with <code>zucsv_open_stream()</code>, declared in <code>zucsv.h</code>. The stream holds the values <code><a href="../reference/read_csv.html">read_csv()</a></code> returns for the same file and options, doubles bit for bit, and an error has the message <code><a href="../reference/read_csv.html">read_csv()</a></code> gives. It calls no R, so it can be read on any thread. <code>zucsv-r.h</code> has the one call that needs R, <code>zucsv_strtod_probe()</code>, made once at load.</p></li>
+<li><p>zucsv now needs zuarrow at build time (<code>LinkingTo</code>), for the Arrow arrays. It is still not needed at run time.</p></li>
+<li><p><code><a href="../reference/read_csv.html">read_csv()</a></code> and <code><a href="../reference/sniff_csv.html">sniff_csv()</a></code> return what they returned before. In a locale that is not UTF-8, a non-ASCII byte of a cell or path shown in an error message is now escaped as R escapes it.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1" id="zucsv-011">zucsv 0.1.1<a class="anchor" aria-label="anchor" href="#zucsv-011"></a></h2><p class="text-muted">CRAN release: 2026-11-24</p>
 <div class="section level3">
