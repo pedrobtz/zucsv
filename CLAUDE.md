@@ -66,10 +66,10 @@ as sub-issues. CRAN's cadence opens on 2026-11-27, six weeks after publication
 submission is allowed, not a plan to submit. Sibling packages that depend on
 this one: `zumime` (on CRAN, `Suggests: zucsv`; it calls `sniff_csv()` on
 arbitrary files inside `tryCatch()`, so a new error for malformed input
-leaves its result unchanged). Check it against every release. `zugodb`
-links the C API (`LinkingTo: zucsv`, its Stage 10, pedrobtz/zugodb#60):
-a change to `zucsv.h`, `zucsv-r.h` or what the stream delivers is a change
-to its contract, and an incompatible one bumps `ZUCSV_ABI_VERSION`.
+leaves its result unchanged). Check it against every release. No package
+links the C API yet (`zugodb`, its first planned consumer, was archived on
+2026-12-26), but `zucsv.h`, `zucsv-r.h` and what the stream delivers stay a
+contract: an incompatible change bumps `ZUCSV_ABI_VERSION`.
 
 Any new vendored file that names an author means a new `Authors@R` entry:
 CRAN asked for every one by name.
