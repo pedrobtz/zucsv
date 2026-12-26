@@ -7,6 +7,10 @@ real CSV files harder than the examples in a parser’s test suite, so
 they make a good place to show what `zucsv` does and — just as usefully
 — where it deliberately disagrees with the other readers.
 
+> **The data could not be downloaded**, so the results below are not
+> shown. Everything in the prose still applies; re-run the article with
+> network access to reproduce it.
+
 ## The legacy file is not UTF-8, and that matters
 
 `KEN_ALL.CSV` is Shift-JIS, has no header, and uses CRLF. Ask `zucsv` to
@@ -16,8 +20,6 @@ read it and you get an error rather than a data frame:
 
 library(zucsv)
 read_csv(sjis, header = FALSE)
-#> Error in `read_csv()`:
-#> ! CSV contains invalid UTF-8 at row 1, column 4 ("V4")
 ```
 
 That is `zucsv` doing what it is supposed to do. Row 1, column 4 is the
@@ -41,8 +43,6 @@ c(fread = first_bytes(dt[[7]][1]),
   vroom = first_bytes(vr[[7]][1]),
   truth = first_bytes(
     utils::read.csv(sjis, header = FALSE, fileEncoding = "CP932")[1, 7]))
-#>               fread               vroom               truth 
-#> "96 6b 8a 43 93 b9" "96 6b 8a 43 93 b9" "e5 8c 97 e6 b5 b7"
 ```
 
 Column 7 of the first record is the prefecture name, 北海道. Read
@@ -70,10 +70,7 @@ writeLines(
 
 old <- read_csv(converted, header = FALSE)
 dim(old)
-#> [1] 124812     15
 old[1, c(3, 7, 8, 9)]
-#>       V3     V7           V8                   V9
-#> 1 600000 北海道 札幌市中央区 以下に掲載がない場合
 ```
 
 ## The modern file
@@ -85,14 +82,7 @@ per record:
 
 new <- read_csv(utf8, header = FALSE)
 dim(new)
-#> [1] 124498     15
 vapply(new, function(x) class(x)[1], "")
-#>          V1          V2          V3          V4          V5          V6 
-#>   "integer" "character"   "integer" "character" "character" "character" 
-#>          V7          V8          V9         V10         V11         V12 
-#> "character" "character" "character"   "integer"   "integer"   "integer" 
-#>         V13         V14         V15 
-#>   "integer"   "integer"   "integer"
 ```
 
 Every call so far has passed `header = FALSE`, because this file has no
@@ -106,9 +96,6 @@ fr <- data.table::fread(utf8, showProgress = FALSE)
 
 rbind(zucsv = c(rows = nrow(detected), first_name = names(detected)[1]),
       fread = c(rows = nrow(fr),       first_name = names(fr)[1]))
-#>       rows     first_name
-#> zucsv "124498" "V1"      
-#> fread "124498" "V1"
 ```
 
 Record 1 begins `01101`, which is integer syntax, and one
@@ -128,8 +115,6 @@ expect:
 
 x <- new[[7]][1]
 c(value = x, encoding = Encoding(x), nchar = nchar(x), bytes = nchar(x, "bytes"))
-#>    value encoding    nchar    bytes 
-#> "北海道"  "UTF-8"      "3"      "9"
 ```
 
 ## The postal-code trap
@@ -141,15 +126,12 @@ is a good teacher. Hokkaido’s first entry is `0600000`:
 
 as_text <- read_csv(utf8, header = FALSE, col_types = "character")
 as_text[[3]][1]
-#> [1] "0600000"
 
 # inferred, it is a number
 new[[3]][1]
-#> [1] 600000
 
 # how many codes would lose a leading zero
 mean(substr(as_text[[3]], 1, 1) == "0")
-#> [1] 0.1199859
 ```
 
 About one code in eight begins with a zero, and reading the column as a
@@ -164,7 +146,6 @@ fixed <- read_csv(utf8, header = FALSE,
                   col_types = c("integer", rep("character", 8),
                                 rep("integer", 6)))
 fixed[[3]][1]
-#> [1] "0600000"
 ```
 
 Leading zeros being integer syntax is a deliberate choice in `zucsv`,
@@ -180,11 +161,8 @@ Column 2 is the old five-digit code, space-padded to five characters:
 ``` r
 
 as_text[[2]][1]
-#> [1] "060  "
 class(new[[2]])
-#> [1] "character"
 class(utils::read.csv(utf8, header = FALSE)[[2]])
-#> [1] "numeric"
 ```
 
 `zucsv` leaves `"060 "` as text, because it is text — nothing is trimmed
@@ -200,13 +178,10 @@ share a postal code; the modern one keeps each record whole.
 ``` r
 
 c(old_rows = nrow(old), new_rows = nrow(new))
-#> old_rows new_rows 
-#>   124812   124498
 
 # the longest town field in the modern file
 i <- which.max(nchar(as_text[[9]]))
 nchar(as_text[[9]][i])
-#> [1] 297
 ```
 
 That is a property of the data, not of CSV syntax — every reader sees
