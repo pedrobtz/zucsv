@@ -40,18 +40,15 @@ OBJECTS = init.o read_csv.o r_strtod.o r_stream.o $(CORE_OBJECTS)
 #
 # "all" must be the first target in this file: make takes the first target
 # as the default goal (Writing R Extensions 1.2.1).
-.PHONY: all zucsv-archive-clean
+.PHONY: all
 
 all: $(SHLIB) libzucsv.a
 
-# The archive is not in OBJECTS, so R's shlib-clean would leave it, and an
-# in-tree rebuild would install a stale archive. A target without a recipe
-# adds prerequisites to R's rule.
-shlib-clean: zucsv-archive-clean
-
-zucsv-archive-clean:
-	rm -f libzucsv.a
-
+# No shlib-clean rule for the archive. R's own removes OBJECTS, which holds
+# CORE_OBJECTS, so the next build makes them and the archive again, never a
+# stale one. A rule that removed libzucsv.a here would also run under
+# R CMD INSTALL --clean, after the build and before install.libs.R, which
+# would then have no archive to install (pedrobtz/zukomp#184).
 libzucsv.a: $(CORE_OBJECTS)
 	rm -f libzucsv.a
 	$(AR) rcs libzucsv.a $(CORE_OBJECTS)
