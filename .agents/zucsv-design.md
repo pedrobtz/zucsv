@@ -1205,7 +1205,7 @@ On failure `zucsv_open_stream()` returns the code and leaves `out` a stream in a
 
 ### Threads
 
-Every function in `zucsv.h` may be called on any thread; none calls R, long-jumps, aborts or writes to stdout or stderr, and the archive holds no mutable global, so distinct streams share nothing. One stream is used from one thread at a time. A stream in `ZUCSV_STRTOD_CALL` calls `R_strtod` per double cell, so it is read on R's main thread; no build has been seen to need that mode. `tools/capi` runs the entry point on eight threads under ThreadSanitizer (`consumer.yaml`), with a negative control that shares one stream and must be reported.
+Every function in `zucsv.h` may be called on any thread; none calls R, long-jumps, aborts or writes to stdout or stderr, and the archive holds no mutable global, so distinct streams share nothing. One stream is used from one thread at a time. A stream in `ZUCSV_STRTOD_CALL` calls `R_strtod` per double cell, so it is read on R's main thread; no build has been seen to need that mode. On x86 the calls that convert doubles raise the x87 precision to 64 bits for the fast long double mode and restore it on return: a Windows thread starts at 53, where that mode is refused (found by `consumer.yaml` on 2026-12-28). `tools/capi` runs the entry point on eight threads under ThreadSanitizer (`consumer.yaml`), with a negative control that shares one stream and must be reported.
 
 ### Verification
 
