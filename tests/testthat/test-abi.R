@@ -68,6 +68,9 @@ test_that("the archive holds zucsv and zsv, and none of zuarrow", {
   expect_true(any(grepl("^zuarrowArrow", abi_archive_undefined())))
   # collate_header_destroy is zsv's one global without its prefix
   # (design SS30).
+  # On Windows the compiler adds a .refptr.<name> stub for each imported
+  # variable or function it reaches by address, here .refptr.fread.
+  defined <- grep("^\\.refptr\\.", defined, value = TRUE, invert = TRUE)
   expect_identical(
     grep("^(zucsv_|zsv_)", defined, value = TRUE, invert = TRUE),
     "collate_header_destroy"

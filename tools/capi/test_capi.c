@@ -141,6 +141,51 @@ static int open_code(const char *csv, zucsv_options *o, char *msg, size_t n) {
   return code;
 }
 
+/* A Windows thread starts with the x87 at 53 bits, where the fast long
+ * double mode is refused. A stream must give the same values there, and
+ * leave the thread's precision as it was. */
+#if defined(__x86_64__) || defined(__i386__)
+static unsigned short x87_get(void) {
+  unsigned short cw;
+  __asm__ volatile("fnstcw %0" : "=m"(cw));
+  return cw;
+}
+
+static void x87_set(unsigned short cw) {
+  __asm__ volatile("fldcw %0" : : "m"(cw));
+}
+
+static void test_x87_precision(void) {
+  unsigned short was = x87_get();
+  if (!zucsv_strtod_usable(ZUCSV_STRTOD_LDOUBLE))
+    return; /* valgrind: long double is a double whatever the field says */
+  const char *csv = "x\n0.799012\n2.235263\n-0.685363\n1e23\n1.5e-310\n";
+  zucsv_options o = opts_default();
+  o.strtod_mode = ZUCSV_STRTOD_LDOUBLE;
+  struct ArrowArrayStream s;
+  CHECK(zucsv_open_stream_text(csv, strlen(csv), &o, &s) == 0);
+  capi_read wide;
+  capi_consume(&s, 0, &wide);
+
+  unsigned short narrow = (unsigned short)((was & ~0x300) | 0x200);
+  x87_set(narrow);
+  int refused = !zucsv_strtod_usable(ZUCSV_STRTOD_LDOUBLE);
+  int code = zucsv_open_stream_text(csv, strlen(csv), &o, &s);
+  unsigned short after_open = x87_get();
+  capi_read got;
+  capi_consume(&s, 0, &got);
+  unsigned short after_read = x87_get();
+  x87_set(was);
+
+  CHECK(refused); /* the field does what this test needs it to */
+  CHECK(code == 0);
+  CHECK(wide.code == 0 && got.code == 0 && got.nrow == 5 && got.digest == wide.digest);
+  CHECK(after_open == narrow && after_read == narrow);
+}
+#else
+static void test_x87_precision(void) {}
+#endif
+
 static void test_refusals(void) {
   char msg[512];
   zucsv_options o;
@@ -410,6 +455,7 @@ int main(void) {
 int main(void) {
   test_values();
   test_call_mode();
+  test_x87_precision();
   test_refusals();
   test_error_stream();
   test_drift();
