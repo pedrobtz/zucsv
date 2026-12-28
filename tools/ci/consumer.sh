@@ -16,7 +16,9 @@ mkdir -p "$LIB"
 trap 'rm -rf "$WORK"' EXIT
 
 echo "==> installing zucsv"
-R CMD INSTALL --preclean --no-multiarch --library="$LIB" .
+# --clean too: it cleans before install.libs.R runs, and must leave it the
+# archive (pedrobtz/zukomp#184).
+R CMD INSTALL --preclean --clean --no-multiarch --library="$LIB" .
 
 echo "==> the archive and its headers are installed"
 ZUCSV_LIB=$(R_LIBS="$LIB" Rscript --vanilla -e 'arch <- .Platform$r_arch; d <- if (nzchar(arch)) system.file("lib", arch, package = "zucsv") else ""; if (!nzchar(d)) d <- system.file("lib", package = "zucsv"); cat(d)')
