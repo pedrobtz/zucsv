@@ -39,6 +39,41 @@ static zucsv_stream *zucsv_stream_of(struct ArrowArrayStream *s) {
   return (zucsv_stream *)s->private_data;
 }
 
+/* The x87 precision-control field belongs to the thread. A Windows thread
+   starts with 53-bit long double, where R's main thread, on which
+   zucsv_strtod_probe() ran, has 64. Left alone, a stream read on a thread
+   of its own is refused with "strtod_mode 1 is not usable on this machine".
+   So the calls that convert doubles raise the precision and put back what
+   they found, for the fast long double mode only: any other mode was chosen
+   under the precision R has. Where long double is not x87 there is nothing
+   to do; where the field has no effect (valgrind), the check still refuses. */
+#if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
+static unsigned short zucsv_x87_extend(int32_t mode) {
+  unsigned short was, now;
+  __asm__ volatile("fnstcw %0" : "=m"(was));
+  if (mode == ZUCSV_STRTOD_LDOUBLE && (was & 0x300) != 0x300) {
+    now = (unsigned short)(was | 0x300);
+    __asm__ volatile("fldcw %0" : : "m"(now));
+  }
+  return was;
+}
+
+static void zucsv_x87_restore(int32_t mode, unsigned short was) {
+  if (mode == ZUCSV_STRTOD_LDOUBLE && (was & 0x300) != 0x300)
+    __asm__ volatile("fldcw %0" : : "m"(was));
+}
+#else
+static unsigned short zucsv_x87_extend(int32_t mode) {
+  (void)mode;
+  return 0;
+}
+
+static void zucsv_x87_restore(int32_t mode, unsigned short was) {
+  (void)mode;
+  (void)was;
+}
+#endif
+
 /* The message of a failed stream, or of a nanoarrow call that failed. */
 static int zucsv_stream_fail_code(zucsv_stream *st, int code, const char *what) {
   return zucsv_core_fail(&st->core, code ? code : EINVAL, "%s", what);
@@ -106,8 +141,7 @@ static int zucsv_append_row(zucsv_stream *st, struct ArrowArray *out) {
   return 0;
 }
 
-static int zucsv_get_next(struct ArrowArrayStream *s, struct ArrowArray *out) {
-  zucsv_stream *st = zucsv_stream_of(s);
+static int zucsv_next_batch(zucsv_stream *st, struct ArrowArray *out) {
   zucsv_core *c = &st->core;
   out->release = NULL;
   if (c->code)
@@ -158,6 +192,15 @@ fail:
     out->release(out);
   out->release = NULL;
   return c->code ? c->code : EINVAL;
+}
+
+static int zucsv_get_next(struct ArrowArrayStream *s, struct ArrowArray *out) {
+  zucsv_stream *st = zucsv_stream_of(s);
+  int32_t mode = st->core.strtod_mode;
+  unsigned short was = zucsv_x87_extend(mode);
+  int code = zucsv_next_batch(st, out);
+  zucsv_x87_restore(mode, was);
+  return code;
 }
 
 static void zucsv_stream_free(zucsv_stream *st) {
@@ -348,7 +391,12 @@ static int zucsv_stream_make(const char *path, const char *data, size_t len,
       return zucsv_core_fail(&st->core, ENOMEM, "Ran out of memory copying the path");
     st->core.path = st->path;
   }
+  /* A struct_size too small to hold the mode is refused when configured. */
+  int32_t mode = options && options->struct_size >= sizeof(*options) ? options->strtod_mode
+                                                                     : ZUCSV_STRTOD_UNSET;
+  unsigned short was = zucsv_x87_extend(mode);
   int code = zucsv_stream_open(st, options);
+  zucsv_x87_restore(mode, was);
   if (code)
     zucsv_core_close(&st->core); /* the error state holds no file */
   return code;

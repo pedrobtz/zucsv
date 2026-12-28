@@ -43,6 +43,23 @@ with_strtod_mode <- function(mode, code) {
   code
 }
 
+# The modes the reader accepts here. zucsv_strtod_usable() refuses the fast
+# long double instance (1) where long double carries fewer bits at run time
+# than LDBL_MANT_DIG claims, as under valgrind, and the reader then raises
+# "strtod_mode 1 is not usable on this machine". Asked of the reader itself,
+# so that any other error still fails the test that uses the mode.
+usable_strtod_modes <- function() {
+  Filter(function(mode) {
+    tryCatch({
+      with_strtod_mode(mode, read_as_double("1"))
+      TRUE
+    }, error = function(e) {
+      if (!grepl("is not usable on this machine", conditionMessage(e), fixed = TRUE)) stop(e)
+      FALSE
+    })
+  }, 0:4)
+}
+
 # Bit for bit: num.eq = FALSE compares the bits of ordinary numbers, and
 # single.NA = FALSE those of NaN too, whose sign and payload identical()
 # otherwise treats as one value (#23).

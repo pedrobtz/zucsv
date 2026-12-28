@@ -82,7 +82,7 @@ test_that("doubles are as.numeric()'s bit for bit, in every converter mode", {
   # and long cells included
   long <- c(x, paste0("1.", strrep("3", 400), "e-5"))
   long_path <- csv_file(paste0("x\n", paste(long, collapse = "\n"), "\n"))
-  for (mode in 0:4) {
+  for (mode in usable_strtod_modes()) {
     want <- with_strtod_mode(
       mode,
       read_csv(long_path, na = NULL, col_types = "double")

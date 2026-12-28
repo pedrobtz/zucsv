@@ -58,13 +58,13 @@ jobs:
         with:
           use-public-rspm: true
 
-      # zucsv's hard dependencies (zuarrow, from Remotes) and testthat;
-      # never zucsv itself, which tools/ci/consumer.sh installs from this
-      # checkout and then hides.
+      # zucsv's dependencies, zuarrow (from Remotes) and testthat; never
+      # zucsv itself, which tools/ci/consumer.sh installs from this checkout
+      # and then hides. Not "hard": zuarrow is in both LinkingTo and
+      # Suggests, and pak then looks for it on CRAN, where it is not.
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          dependencies: '"hard"'
-          extra-packages: any::testthat
+          dependencies: '"all"'
 
       - name: the consumer fixture
         run: bash tools/ci/consumer.sh
@@ -123,8 +123,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          dependencies: '"hard"'
-          extra-packages: any::testthat
+          dependencies: '"all"'
 
       - name: the consumer fixture
         shell: bash
