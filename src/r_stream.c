@@ -137,7 +137,9 @@ static SEXP zucsv_reader_body(void *data) {
 
   /* Batches are converted one at a time into growing column lists; the
      lists are joined in R. */
-  SEXP batches = PROTECT(Rf_allocVector(VECSXP, 0));
+  SEXP batches;
+  PROTECT_INDEX ibatches;
+  PROTECT_WITH_INDEX(batches = Rf_allocVector(VECSXP, 0), &ibatches);
   R_xlen_t nb = 0;
   for (;;) {
     code = r->stream.get_next(&r->stream, &r->array);
@@ -169,8 +171,10 @@ static SEXP zucsv_reader_body(void *data) {
     for (R_xlen_t i = 0; i < nb; i++)
       SET_VECTOR_ELT(grown, i, VECTOR_ELT(batches, i));
     SET_VECTOR_ELT(grown, nb, cols);
-    UNPROTECT(3); /* grown, cols, batches */
-    batches = PROTECT(grown);
+    /* The slot is reused, not popped and pushed: rchk cannot follow a
+       PROTECT that moves from one variable to another across the loop. */
+    REPROTECT(batches = grown, ibatches);
+    UNPROTECT(2); /* grown, cols */
     nb++;
     r->array.release(&r->array);
     r->array.release = NULL;

@@ -25,20 +25,23 @@ test_that("the R_strtod fallback agrees with as.numeric(), long cells included",
 
 test_that("each fast instance agrees with R's verbatim loops (#36)", {
   x <- strtod_inputs()
-  ld <- with_strtod_mode(1L, read_as_double(x))
+  usable <- usable_strtod_modes()
+  # only the fast long double instance may be refused, and only where the
+  # probe did not pick it
+  expect_true(all(c(0L, 2L, 3L, 4L) %in% usable))
+  if (.Call(zucsv:::C_strtod_mode, NULL) == 1L) expect_true(1L %in% usable)
   ld_verbatim <- with_strtod_mode(3L, read_as_double(x))
   d <- with_strtod_mode(0L, read_as_double(x))
   d_verbatim <- with_strtod_mode(4L, read_as_double(x))
   # The long double shortcuts assume LDBL_MANT_DIG bits. Where long double
-  # has fewer at run time, calibration picks the verbatim instance (mode 3)
-  # instead, and the fast one is not expected to agree.
-  if (.Call(zucsv:::C_strtod_mode, NULL) != 3L) {
+  # has fewer at run time, the reader refuses the fast instance.
+  if (1L %in% usable) {
+    ld <- with_strtod_mode(1L, read_as_double(x))
     expect_true(same_bits(ld, ld_verbatim))
   }
   expect_true(same_bits(d, d_verbatim))
   # and whichever instance this R matches is the one in use
-  expect_true(same_bits(ld, as.numeric(x)) || same_bits(ld_verbatim, as.numeric(x)) ||
-                same_bits(d, as.numeric(x)))
+  expect_true(same_bits(ld_verbatim, as.numeric(x)) || same_bits(d, as.numeric(x)))
 })
 
 test_that("the mode hook rejects anything but a mode", {
