@@ -30,6 +30,13 @@ permissions:
 
 jobs:
   fuzz:
+    # Labels are decided here, without a runner (ci.md, Labels).
+    if: >-
+      github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'full-ci')
+      || !(contains(github.event.pull_request.labels.*.name, 'ci:docs')
+        || contains(github.event.pull_request.labels.*.name, 'ci:minimal')
+        || contains(github.event.pull_request.labels.*.name, 'skip-ci:fuzz'))
     uses: pedrobtz/r-actions/.github/workflows/fuzz.yml@v1
     with:
       harness: tools/capi/fuzz.c
