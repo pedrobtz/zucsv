@@ -208,8 +208,8 @@ weekly in zucsv's Saturday slot: R-CMD-check at 20:04 UTC, coverage at
 - `gctorture.yaml` runs the quick step under a 10-minute budget on pull
   requests, and step 100 on the schedule and on dispatch. A failed scheduled
   run opens, or comments on, an issue labelled `gctorture`. Dispatch it on
-  the branch before merging a change to `PROTECT`s or the CHARSXP cache, and
-  set its `cron` to daily while a release changes `src/`.
+  the branch before merging a change to `PROTECT`s or the CHARSXP cache. Its
+  `cron` is weekly, never daily.
 - `assurance.yaml` calls `assurance.yml@v1` on every pull request, holding
   `.agents/assurance.md` to the standard; each gap there names an issue
   labelled `assurance`.

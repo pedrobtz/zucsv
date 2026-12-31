@@ -14,9 +14,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   schedule:
-    # Daily while a release changes src/ (v0.1.1, from 2026-11-19); weekly
-    # ("19 20 * * 6", zucsv's Saturday slot) once it is released.
-    - cron: "19 20 * * *"
+    # Weekly, in the package's slot; never daily (maintainer, 2026-12-31).
+    - cron: "19 20 * * 6"
   workflow_dispatch:
 
 name: gctorture
